@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Damas</title>
+<meta name="claude:search" content="Jogo de damas com regras brasileiras para jogar no navegador, contra o computador em três níveis ou com duas pessoas no mesmo aparelho. Tem captura obrigatória pela maioria, captura múltipla e dama voadora. Peças de marfim e obsidiana com brilho, animações de movimento, explosão de partículas nas capturas, coroa dourada ao virar dama e confete na vitória. Também chamado de checkers ou draughts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1d0610;--ink:#fbeee6;--muted:#d9b9ad;--accent:#ff6b3d;--gold:#ffd36b;--panel:rgba(255,255,255,.055);--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;
+  background:radial-gradient(1100px 680px at 18% -12%,#8a1838 0%,transparent 62%),radial-gradient(900px 620px at 108% 112%,rgba(255,107,61,.28),transparent 62%),var(--bg);background-attachment:fixed}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{max-width:1240px;margin:0 auto;padding:18px 16px 6px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font:400 clamp(36px,6vw,52px)/1.05 "Lilita One",sans-serif;margin:0;letter-spacing:.5px;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(255,107,61,.35)}
+.tag{margin:0;color:var(--muted);font-size:15px}
+.stage{max-width:1240px;margin:0 auto;padding:10px 16px 36px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:26px;align-items:start}
+@media(max-width:880px){.stage{grid-template-columns:minmax(0,1fr)}}
+.play{display:flex;flex-direction:column;align-items:center;gap:12px}
+.turn{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 16px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:16px;transition:border-color .3s,box-shadow .3s}
+.turn.alert{border-color:var(--accent);box-shadow:0 0 22px rgba(255,107,61,.45)}
+.dot{width:20px;height:20px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 14px rgba(255,211,107,.6)}
+.dot.w{background:radial-gradient(circle at 35% 30%,#fff,#e8dcc4 60%,#b49c76)}
+.dot.b{background:radial-gradient(circle at 35% 30%,#7a7c8a,#24252d 55%,#050507)}
+.thinking .dot{animation:spin 1s linear infinite}
+@keyframes spin{50%{box-shadow:0 0 0 2px var(--accent),0 0 22px var(--accent)}}
+.frame{width:min(100%,max(300px,calc(100svh - 160px)));padding:clamp(8px,2.2%,18px);border-radius:20px;
+  background:linear-gradient(145deg,#5b2a17,#2a0f08 60%,#4a2112);box-shadow:0 30px 60px rgba(0,0,0,.55),0 0 0 2px rgba(255,211,107,.35),0 0 80px rgba(255,107,61,.18)}
+.board{position:relative;aspect-ratio:1;width:100%;border-radius:8px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,211,107,.5),inset 0 0 30px rgba(0,0,0,.4);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#squares{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+.sq{position:relative;border:0;padding:0;margin:0;display:block}
+.sq.l{background:linear-gradient(135deg,#f1e0c4,#dcc29c)}
+.sq.d{background:radial-gradient(circle at 30% 22%,#76412a,#4a2414 70%,#3a1a0d);cursor:pointer}
+.sq.d:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.co{position:absolute;font:800 clamp(8px,1.5vw,11px)/1 Nunito,sans-serif;pointer-events:none;opacity:.7}
+.co.f{right:4%;bottom:4%}.co.r{left:5%;top:5%}
+.sq.l .co{color:#6b3a22}.sq.d .co{color:#f1d9b8}
+.sq.last{box-shadow:inset 0 0 0 999px rgba(255,200,90,.2)}
+.sq.src{box-shadow:inset 0 0 0 999px rgba(255,200,90,.12),inset 0 0 0 2px rgba(255,211,107,.45)}
+.sq.t::after{content:"";position:absolute;inset:35%;border-radius:50%;background:radial-gradient(circle,#fff1d6 0%,#ffb26b 40%,#ff6b3d 70%);box-shadow:0 0 16px 5px rgba(255,107,61,.65);animation:pulse 1.1s ease-in-out infinite}
+.sq.t.c::after{inset:12%;background:none;border:3px solid #ff4b3a;box-shadow:0 0 18px rgba(255,75,58,.85),inset 0 0 14px rgba(255,75,58,.6)}
+.sq.hint::before{content:"";position:absolute;inset:6%;border-radius:12px;border:3px dashed var(--gold);box-shadow:0 0 20px rgba(255,211,107,.7);animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.86);opacity:.75}}
+#pieces{position:absolute;inset:0;pointer-events:none}
+.pc{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transform:translate(calc(var(--x)*100%),calc(var(--y)*100%));transition:transform .24s cubic-bezier(.3,.7,.25,1.15);z-index:1}
+.noanim .pc{transition:none}
+.disc{position:absolute;inset:9%;border-radius:50%;transition:transform .2s,box-shadow .2s;
+  box-shadow:0 5px 0 rgba(0,0,0,.35),0 8px 14px rgba(0,0,0,.45),inset 0 -5px 9px rgba(0,0,0,.28),inset 0 3px 6px rgba(255,255,255,.45)}
+.disc::before{content:"";position:absolute;inset:17%;border-radius:50%}
+.disc::after{content:"";position:absolute;left:20%;right:30%;top:9%;height:30%;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.75),rgba(255,255,255,0) 70%)}
+.w .disc{background:radial-gradient(circle at 35% 28%,#fff 0%,#f7efdf 35%,#dccbaa 72%,#a98f68 100%)}
+.w .disc::before{border:2px solid rgba(120,85,45,.25);box-shadow:inset 0 2px 3px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.7)}
+.b .disc{background:radial-gradient(circle at 35% 28%,#8a8c9c 0%,#34353f 32%,#15151b 72%,#050507 100%)}
+.b .disc::before{border:2px solid rgba(255,255,255,.1);box-shadow:inset 0 2px 3px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.12)}
+.b .disc::after{opacity:.45}
+.crown{position:absolute;inset:22%;width:56%;height:56%;fill:var(--gold);filter:drop-shadow(0 2px 2px rgba(0,0,0,.5)) drop-shadow(0 0 6px rgba(255,211,107,.8));opacity:0;transform:scale(.2);transition:opacity .2s,transform .3s;z-index:1}
+.king .crown{opacity:1;transform:none}
+.king .disc{box-shadow:0 5px 0 rgba(0,0,0,.35),0 8px 14px rgba(0,0,0,.45),inset 0 -5px 9px rgba(0,0,0,.28),inset 0 0 0 3px rgba(255,211,107,.85),0 0 14px rgba(255,211,107,.45)}
+.pc.sel{z-index:4}
+.pc.sel .disc{transform:translateY(-5%) scale(1.07);box-shadow:0 10px 0 rgba(0,0,0,.25),0 16px 22px rgba(0,0,0,.45),0 0 0 3px var(--accent),0 0 28px 8px rgba(255,107,61,.7),inset 0 -5px 9px rgba(0,0,0,.28)}
+.pc.flying{z-index:6}
+.pc.flying .disc{transform:translateY(-9%) scale(1.15);box-shadow:0 22px 24px rgba(0,0,0,.45),0 0 0 3px var(--accent),0 0 34px 10px rgba(255,107,61,.6)}
+.pc.must .disc{animation:must 1.1s ease-in-out infinite}
+@keyframes must{50%{box-shadow:0 5px 0 rgba(0,0,0,.35),0 0 0 4px #ff4b3a,0 0 26px 8px rgba(255,75,58,.8)}}
+.pc.doomed .disc{animation:doom .25s linear infinite;filter:brightness(1.35) saturate(.5)}
+@keyframes doom{25%{transform:translate(-3%,1%) rotate(-4deg)}75%{transform:translate(3%,-1%) rotate(4deg)}}
+.pc.boom .disc{animation:boom .3s ease-out forwards}
+@keyframes boom{to{transform:scale(1.5);opacity:0;filter:brightness(3)}}
+.pc.promo .crown{animation:crown .8s cubic-bezier(.2,1.6,.4,1) both}
+.pc.promo .disc{animation:promo 1.2s ease-out}
+@keyframes crown{0%{opacity:0;transform:translateY(-140%) scale(2.4) rotate(-25deg)}100%{opacity:1;transform:none}}
+@keyframes promo{0%{box-shadow:0 0 0 0 rgba(255,211,107,.9),0 0 60px 30px rgba(255,211,107,.9)}100%{}}
+.flash .disc{animation:must .35s ease-in-out 3}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px;backdrop-filter:blur(6px)}
+.lbl{font-size:13px;font-weight:800;color:var(--muted);margin:0 0 6px}
+.seg{display:flex;gap:4px;background:rgba(0,0,0,.28);border-radius:13px;padding:4px}
+.seg button{flex:1;min-height:42px;border:0;background:none;border-radius:10px;font-weight:700;font-size:14px;transition:background .2s,color .2s}
+.seg button:hover{background:rgba(255,255,255,.07)}
+.seg button[aria-pressed=true]{background:var(--accent);color:#22060f;box-shadow:0 0 18px rgba(255,107,61,.45)}
+.note{margin:-4px 0 0;font-size:13px;color:var(--gold)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:800;font-size:15px;transition:transform .12s,background .2s}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.main{background:var(--accent);color:#22060f;border-color:transparent;box-shadow:0 6px 20px rgba(255,107,61,.35)}
+.btn.main.ping{animation:ping 1.2s ease-in-out infinite}
+@keyframes ping{50%{box-shadow:0 0 0 6px rgba(255,107,61,.3),0 0 30px rgba(255,107,61,.6)}}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.side{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid transparent;transition:border-color .3s}
+.side.on{border-color:rgba(255,211,107,.6)}
+.side b{font:400 28px/1 "Lilita One",sans-serif}
+.side small{display:block;color:var(--muted);font-size:12px}
+.hist{margin:0;padding:0;list-style:none;max-height:180px;overflow:auto;font-size:14px;display:grid;grid-template-columns:auto 1fr 1fr;gap:2px 10px;font-variant-numeric:tabular-nums}
+.hist li{display:contents}
+.hist span:first-child{color:var(--muted)}
+.hist .x{color:#ffb08f;font-weight:700}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.rules{font-size:13px;color:var(--muted);margin:0}
+.over{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(15,3,8,.55);backdrop-filter:blur(5px);z-index:20}
+.over[hidden]{display:none}
+.card{max-width:420px;width:100%;text-align:center;padding:30px 24px;border-radius:24px;background:linear-gradient(160deg,#44101f,#1f050d);border:1px solid rgba(255,211,107,.4);box-shadow:0 0 70px rgba(255,107,61,.4);animation:cardin .55s cubic-bezier(.2,1.4,.4,1)}
+.card h2{font:400 clamp(34px,8vw,48px)/1.05 "Lilita One",sans-serif;margin:0 0 10px;color:var(--gold);text-shadow:0 0 30px rgba(255,211,107,.5)}
+.card p{margin:0 0 20px;color:var(--muted)}
+.card .btn{padding:0 26px}
+@keyframes cardin{from{transform:scale(.6) translateY(30px);opacity:0}}
+#fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:30}
+@media(max-width:880px){.frame{width:100%}.hist{max-height:140px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}.pc{transition-duration:.08s}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Damas</h1>
+  <p class="tag">Regras brasileiras, com efeitos de verdade.</p>
+</header>
+<main class="stage">
+  <section class="play">
+    <div id="turn" class="turn" aria-live="polite"><span id="turnDot" class="dot w"></span><span id="turnText">Vez das brancas</span></div>
+    <div class="frame">
+      <div id="board" class="board">
+        <div id="squares"></div>
+        <div id="pieces"></div>
+      </div>
+    </div>
+  </section>
+  <aside class="panel">
+    <div>
+      <p class="lbl">Modo</p>
+      <div class="seg" data-k="mode">
+        <button data-v="ai">Contra o computador</button>
+        <button data-v="pvp">2 jogadores</button>
+      </div>
+    </div>
+    <div id="colorBox">
+      <p class="lbl">Você joga com</p>
+      <div class="seg" data-k="human">
+        <button data-v="1">Brancas</button>
+        <button data-v="-1">Pretas</button>
+      </div>
+    </div>
+    <div id="levelBox">
+      <p class="lbl">Nível</p>
+      <div class="seg" data-k="level">
+        <button data-v="0">Fácil</button>
+        <button data-v="1">Médio</button>
+        <button data-v="2">Difícil</button>
+      </div>
+    </div>
+    <p id="note" class="note" hidden>Vale a partir do próximo jogo.</p>
+    <div class="acts">
+      <button id="newBtn" class="btn main">Novo jogo</button>
+      <button id="undoBtn" class="btn">Desfazer</button>
+      <button id="hintBtn" class="btn">Dica</button>
+      <button id="soundBtn" class="btn" aria-pressed="true">Som ligado</button>
+    </div>
+    <div class="score">
+      <div id="sideW" class="side"><span class="dot w"></span><div><b id="cntW">12</b><small id="kW">peças</small></div></div>
+      <div id="sideB" class="side"><span class="dot b"></span><div><b id="cntB">12</b><small id="kB">peças</small></div></div>
+    </div>
+    <div>
+      <p class="lbl">Lances</p>
+      <ol id="hist" class="hist"></ol>
+      <p id="histEmpty" class="empty">As brancas começam.</p>
+    </div>
+    <p class="rules">Captura é obrigatória, e vale a que tira mais peças. A peça comum captura para trás, e a dama anda várias casas.</p>
+  </aside>
+</main>
+<div id="over" class="over" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+    <h2 id="overTitle">Você venceu!</h2>
+    <p id="overText"></p>
+    <button id="againBtn" class="btn main">Jogar de novo</button>
+  </div>
+</div>
+<canvas id="fx"></canvas>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
